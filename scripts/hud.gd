@@ -311,7 +311,7 @@ func _create_hub_menu() -> void:
     hub_panel = PanelContainer.new()
     hub_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
     hub_panel.position = Vector2(-170, -125)
-    hub_panel.size = Vector2(340, 250)
+    hub_panel.size = Vector2(340, 310)
     hub_panel.visible = false
     add_child(hub_panel)
     var content := VBoxContainer.new()
@@ -332,6 +332,11 @@ func _create_hub_menu() -> void:
     settings.custom_minimum_size = Vector2(0, 48)
     settings.pressed.connect(_toggle_settings)
     content.add_child(settings)
+    var exit_button := Button.new()
+    exit_button.text = "Sair do jogo"
+    exit_button.custom_minimum_size = Vector2(0, 48)
+    exit_button.pressed.connect(_show_exit_confirmation)
+    content.add_child(exit_button)
     var note := Label.new()
     note.text = "Menu de pausa"
     note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
