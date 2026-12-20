@@ -71,10 +71,11 @@ func _generate_terrain() -> void:
     # Faixa de areia e pequenas manchas de minério para ampliar a variedade.
     for x in range(2, 7):
         for z in range(18, 23):
-            var node := get_node_or_null(NodePath("Block_%d_%d_%d" % [x, 0, z]))
+            var surface_y := clampi(3 + roundi(1.4 * sin(x * 0.22) * cos(z * 0.19)), 2, 5) - 1
+            var node := get_node_or_null(NodePath("Block_%d_%d_%d" % [x, surface_y, z]))
             if node != null:
                 node.queue_free()
-            add_block(Vector3i(x, 0, z), "sand")
+            add_block(Vector3i(x, surface_y, z), "sand")
     for p in [Vector3i(10, 1, 10), Vector3i(11, 1, 10), Vector3i(10, 1, 11)]:
         var old := get_node_or_null(NodePath("Block_%d_%d_%d" % [p.x, p.y, p.z]))
         if old != null:
