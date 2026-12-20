@@ -28,7 +28,7 @@ func _ready() -> void:
     _create_hotbar()
     _create_inventory()
     _create_hub_buttons()
-    if OS.has_feature("mobile") or OS.get_name() == "Android" or OS.get_name() == "iOS":
+    if _is_touch_device():
         _create_mobile_controls()
 
 func _create_hotbar() -> void:
@@ -214,6 +214,9 @@ func _make_button(caption: String, offset: Vector2, button_size: Vector2, preset
     return button
 
 
+func _is_touch_device() -> bool:
+    return OS.has_feature("mobile") or OS.get_name() == "Android" or OS.get_name() == "iOS" or DisplayServer.is_touchscreen_available()
+
 func _create_hub_buttons() -> void:
     # Atalhos no topo, inspirados no HUD do Bedrock: configurações, menu e chat.
     var chat := _make_hub_button("☰", Vector2(-82, 12), Vector2(48, 46))
@@ -228,6 +231,15 @@ func _create_hub_buttons() -> void:
     _create_hub_menu()
     _create_settings_panel()
     _create_chat_panel()
+    # Mostrar os três atalhos superiores apenas em dispositivos com toque.
+    for top_button in [chat, home, gear]:
+        top_button.visible = _is_touch_device()
+        if top_button.visible:
+            top_button.modulate.a = 0.0
+            var intro := create_tween()
+            intro.set_parallel(true)
+            intro.tween_property(top_button, "modulate:a", 1.0, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+            intro.tween_property(top_button, "position:y", top_button.position.y + 4.0, 0.28).from(top_button.position.y - 8.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _make_hub_button(caption: String, offset: Vector2, button_size: Vector2 = Vector2(46, 42)) -> Button:
     var button := Button.new()
@@ -287,7 +299,7 @@ func _create_hub_menu() -> void:
     content.add_child(note)
 
 func _toggle_hub_menu() -> void:
-    hub_panel.visible = not hub_panel.visible
+    _animate_panel(hub_panel, not hub_panel.visible)
     if hub_panel.visible:
         settings_panel.visible = false
         chat_panel.visible = false
@@ -347,7 +359,7 @@ func _create_settings_panel() -> void:
     content.add_child(close)
 
 func _toggle_settings() -> void:
-    settings_panel.visible = not settings_panel.visible
+    _animate_panel(settings_panel, not settings_panel.visible)
     if settings_panel.visible:
         hub_panel.visible = false
         chat_panel.visible = false
@@ -389,8 +401,26 @@ func _send_chat_message(message: String, entry: LineEdit) -> void:
     entry.clear()
 
 func _toggle_chat() -> void:
-    chat_panel.visible = not chat_panel.visible
+    _animate_panel(chat_panel, not chat_panel.visible)
     if chat_panel.visible:
         hub_panel.visible = false
         settings_panel.visible = false
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _animate_panel(panel: Control, show: bool) -> void:
+    if not is_instance_valid(panel):
+        return
+    var tween := create_tween()
+    tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+    if show:
+        panel.visible = true
+        panel.modulate.a = 0.0
+        panel.scale = Vector2(0.96, 0.96)
+        tween.set_parallel(true)
+        tween.tween_property(panel, "modulate:a", 1.0, 0.18)
+        tween.tween_property(panel, "scale", Vector2.ONE, 0.18)
+    else:
+        tween.set_parallel(true)
+        tween.tween_property(panel, "modulate:a", 0.0, 0.14)
+        tween.tween_property(panel, "scale", Vector2(0.97, 0.97), 0.14)
+        tween.chain().tween_callback(func(): panel.visible = false)
