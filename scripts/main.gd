@@ -12,7 +12,7 @@ func _ready() -> void:
 
     var player = CharacterBody3D.new()
     player.name = "Player"
-    player.position = Vector3(8, 12, 8)
+    player.position = Vector3(18, 6, 18)
     player.set_script(PlayerScript)
     add_child(player)
 
