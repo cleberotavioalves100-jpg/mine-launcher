@@ -23,7 +23,7 @@ func _ready() -> void:
     add_child(crosshair)
     _create_hotbar()
     _create_inventory()
-    if OS.has_feature("mobile"):
+    if OS.has_feature("mobile") or OS.get_name() == "Android" or OS.get_name() == "iOS":
         _create_mobile_controls()
 
 func _create_hotbar() -> void:
@@ -98,23 +98,86 @@ func toggle_inventory() -> void:
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _create_mobile_controls() -> void:
-    var jump_button := _make_button("PULAR", Vector2(-150, -150), Vector2(120, 55), Control.PRESET_BOTTOM_RIGHT)
+    # Joystick virtual: arraste o círculo para mover e solte para parar.
+    var pad := Panel.new()
+    pad.name = "TouchJoystick"
+    pad.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+    pad.position = Vector2(22, -184)
+    pad.size = Vector2(154, 154)
+    pad.mouse_filter = Control.MOUSE_FILTER_STOP
+    _style_round_panel(pad, Color(0.03, 0.08, 0.12, 0.48), Color(0.72, 0.86, 1.0, 0.85), 77)
+    add_child(pad)
+    var knob := Panel.new()
+    knob.name = "JoystickKnob"
+    knob.position = Vector2(48, 48)
+    knob.size = Vector2(58, 58)
+    knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _style_round_panel(knob, Color(0.45, 0.65, 0.82, 0.75), Color.WHITE, 30)
+    pad.add_child(knob)
+    pad.gui_input.connect(_on_virtual_joystick_input.bind(pad, knob))
+
+    var jump_button := _make_button("↑", Vector2(-104, -208), Vector2(68, 68), Control.PRESET_BOTTOM_RIGHT)
     jump_button.pressed.connect(player.jump_mobile)
-    var break_button := _make_button("QUEBRAR", Vector2(-285, -90), Vector2(120, 55), Control.PRESET_BOTTOM_RIGHT)
+    var break_button := _make_button("⛏", Vector2(-186, -92), Vector2(68, 68), Control.PRESET_BOTTOM_RIGHT)
     break_button.pressed.connect(player.break_target)
-    var place_button := _make_button("COLOCAR", Vector2(-150, -85), Vector2(120, 55), Control.PRESET_BOTTOM_RIGHT)
+    var place_button := _make_button("▣", Vector2(-104, -92), Vector2(68, 68), Control.PRESET_BOTTOM_RIGHT)
     place_button.pressed.connect(player.place_target)
+    var sneak_button := _make_button("AGACHAR", Vector2(-186, -166), Vector2(68, 58), Control.PRESET_BOTTOM_RIGHT)
+    sneak_button.button_down.connect(func(): player.is_sneaking = true)
+    sneak_button.button_up.connect(func(): player.is_sneaking = false)
+    var inventory_button := _make_button("BOLSA", Vector2(-104, -166), Vector2(68, 58), Control.PRESET_BOTTOM_RIGHT)
+    inventory_button.pressed.connect(toggle_inventory)
+    var previous := _make_button("‹", Vector2(-186, -244), Vector2(58, 48), Control.PRESET_BOTTOM_RIGHT)
+    previous.pressed.connect(func(): player._select_block(-1))
+    var next := _make_button("›", Vector2(-104, -244), Vector2(58, 48), Control.PRESET_BOTTOM_RIGHT)
+    next.pressed.connect(func(): player._select_block(1))
     var hint := Label.new()
-    hint.text = "Toque e arraste para olhar"
-    hint.position = Vector2(18, -38)
+    hint.text = "Arraste o lado direito para olhar"
+    hint.position = Vector2(18, -28)
     hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
     add_child(hint)
+
+func _on_virtual_joystick_input(event: InputEvent, pad: Control, knob: Control) -> void:
+    if event is InputEventScreenTouch:
+        if event.pressed:
+            _update_virtual_joystick(event.position, pad, knob)
+        else:
+            player.mobile_move = Vector2.ZERO
+            knob.position = (pad.size - knob.size) * 0.5
+    elif event is InputEventScreenDrag:
+        _update_virtual_joystick(event.position, pad, knob)
+
+func _update_virtual_joystick(point: Vector2, pad: Control, knob: Control) -> void:
+    var center := pad.size * 0.5
+    var radius := 48.0
+    var offset := (point - center).limit_length(radius)
+    player.mobile_move = Vector2(offset.x / radius, offset.y / radius)
+    knob.position = center - knob.size * 0.5 + offset
+
+func _style_round_panel(panel: Panel, fill: Color, outline: Color, radius: int) -> void:
+    var style := StyleBoxFlat.new()
+    style.bg_color = fill
+    style.border_color = outline
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(radius)
+    panel.add_theme_stylebox_override("panel", style)
 
 func _make_button(caption: String, offset: Vector2, button_size: Vector2, preset: Control.LayoutPreset) -> Button:
     var button := Button.new()
     button.text = caption
     button.size = button_size
+    button.custom_minimum_size = button_size
     button.set_anchors_and_offsets_preset(preset)
     button.position = offset
+    button.focus_mode = Control.FOCUS_NONE
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color(0.04, 0.10, 0.16, 0.78)
+    normal.border_color = Color(0.65, 0.84, 1.0, 0.95)
+    normal.set_border_width_all(2)
+    normal.set_corner_radius_all(int(min(button_size.x, button_size.y) * 0.5))
+    button.add_theme_stylebox_override("normal", normal)
+    var pressed := normal.duplicate()
+    pressed.bg_color = Color(0.12, 0.34, 0.52, 0.95)
+    button.add_theme_stylebox_override("pressed", pressed)
     add_child(button)
     return button
