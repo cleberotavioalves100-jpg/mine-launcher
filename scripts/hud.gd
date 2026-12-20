@@ -8,6 +8,7 @@ var hub_panel: PanelContainer
 var settings_panel: PanelContainer
 var chat_panel: PanelContainer
 var chat_history: Label
+var exit_confirmation: ConfirmationDialog
 const BLOCKS := ["dirt", "stone", "sand", "wood", "planks", "glass", "coal_ore", "leaves", "grass"]
 const NAMES := ["Terra", "Pedra", "Areia", "Tronco", "Tábuas", "Vidro", "Minério de carvão", "Folhas", "Grama"]
 
@@ -28,8 +29,46 @@ func _ready() -> void:
     _create_hotbar()
     _create_inventory()
     _create_hub_buttons()
+    _create_exit_button()
     if _is_touch_device():
         _create_mobile_controls()
+
+func _create_exit_button() -> void:
+    var exit_button := Button.new()
+    exit_button.text = "SAIR"
+    exit_button.tooltip_text = "Sair do Mine Launcher"
+    exit_button.anchor_left = 1.0
+    exit_button.anchor_right = 1.0
+    exit_button.anchor_top = 0.0
+    exit_button.anchor_bottom = 0.0
+    exit_button.offset_left = -82
+    exit_button.offset_right = -14
+    exit_button.offset_top = 12
+    exit_button.offset_bottom = 54
+    exit_button.focus_mode = Control.FOCUS_NONE
+    exit_button.add_theme_font_size_override("font_size", 14)
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color(0.35, 0.06, 0.07, 0.88)
+    style.border_color = Color(1.0, 0.42, 0.38, 0.95)
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(8)
+    exit_button.add_theme_stylebox_override("normal", style)
+    var hover := style.duplicate()
+    hover.bg_color = Color(0.58, 0.10, 0.10, 0.98)
+    exit_button.add_theme_stylebox_override("hover", hover)
+    exit_button.pressed.connect(_show_exit_confirmation)
+    add_child(exit_button)
+
+
+func _show_exit_confirmation() -> void:
+    if not is_instance_valid(exit_confirmation):
+        exit_confirmation = ConfirmationDialog.new()
+        exit_confirmation.title = "Sair do Mine Launcher"
+        exit_confirmation.dialog_text = "Tem certeza de que deseja fechar o jogo?"
+        exit_confirmation.confirmed.connect(func(): get_tree().quit())
+        get_tree().root.add_child(exit_confirmation)
+    exit_confirmation.popup_centered()
+
 
 func _create_hotbar() -> void:
     var bar := HBoxContainer.new()
