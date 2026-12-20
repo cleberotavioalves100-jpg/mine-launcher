@@ -12,7 +12,7 @@ func _ready() -> void:
 
     var player = CharacterBody3D.new()
     player.name = "Player"
-    player.position = Vector3(12, 10, 12)
+    player.position = Vector3(12, 12, 12)
     player.set_script(PlayerScript)
     add_child(player)
 
@@ -21,11 +21,12 @@ func _ready() -> void:
     capsule.radius = 0.30
     capsule.height = 1.8
     collision.shape = capsule
+    collision.position = Vector3(0, 0.9, 0)
     player.add_child(collision)
 
     var head = Node3D.new()
     head.name = "Head"
-    head.position = Vector3(0, 0.72, 0)
+    head.position = Vector3(0, 1.62, 0)
     player.add_child(head)
 
     var camera = Camera3D.new()
