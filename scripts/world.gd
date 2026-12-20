@@ -1,7 +1,7 @@
 extends Node3D
 
-const BLOCK_SIZE := 2.0
-const WORLD_SIZE := 18
+const BLOCK_SIZE := 1.0
+const WORLD_SIZE := 36
 var materials: Dictionary = {}
 
 func _ready() -> void:
@@ -42,14 +42,16 @@ func _create_lighting() -> void:
 func _generate_terrain() -> void:
     for x in range(WORLD_SIZE):
         for z in range(WORLD_SIZE):
-            var height := clampi(1 + roundi(1.4 * sin(x * 0.42) * cos(z * 0.36)), 1, 3)
+            var height := clampi(3 + roundi(1.4 * sin(x * 0.22) * cos(z * 0.19)), 2, 5)
             for y in range(height):
                 var kind := "grass" if y == height - 1 else ("dirt" if y >= height - 3 else "stone")
                 add_block(Vector3i(x, y, z), kind)
-    _make_tree(Vector3i(5, 3, 5))
-    _make_tree(Vector3i(13, 2, 11))
+    _make_tree(Vector3i(7, 5, 7))
+    _make_tree(Vector3i(25, 4, 22))
 
 func add_block(grid_position: Vector3i, kind: String = "dirt") -> void:
+    if get_node_or_null(NodePath("Block_%d_%d_%d" % [grid_position.x, grid_position.y, grid_position.z])) != null:
+        return
     var body := StaticBody3D.new()
     body.name = "Block_%d_%d_%d" % [grid_position.x, grid_position.y, grid_position.z]
     body.position = Vector3(grid_position) * BLOCK_SIZE
