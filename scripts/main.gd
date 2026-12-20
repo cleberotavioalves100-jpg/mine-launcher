@@ -12,31 +12,43 @@ func _ready() -> void:
 
     var player = CharacterBody3D.new()
     player.name = "Player"
-    player.position = Vector3(18, 6, 18)
+    player.position = Vector3(18, 10, 18)
     player.set_script(PlayerScript)
     add_child(player)
 
     var collision = CollisionShape3D.new()
     var capsule = CapsuleShape3D.new()
-    capsule.radius = 0.35
-    capsule.height = 1.7
+    capsule.radius = 0.30
+    capsule.height = 1.8
     collision.shape = capsule
     player.add_child(collision)
 
     var head = Node3D.new()
     head.name = "Head"
-    head.position = Vector3(0, 0.65, 0)
+    head.position = Vector3(0, 0.72, 0)
     player.add_child(head)
 
     var camera = Camera3D.new()
     camera.name = "Camera3D"
     camera.current = true
-    camera.fov = 80.0
+    camera.fov = 75.0
     head.add_child(camera)
+
+    var arm := MeshInstance3D.new()
+    arm.name = "FirstPersonArm"
+    var arm_mesh := BoxMesh.new()
+    arm_mesh.size = Vector3(0.22, 0.24, 0.62)
+    arm.mesh = arm_mesh
+    arm.position = Vector3(0.40, -0.38, -0.48)
+    var arm_material := StandardMaterial3D.new()
+    arm_material.albedo_color = Color(0.72, 0.48, 0.32)
+    arm_material.roughness = 1.0
+    arm.material_override = arm_material
+    camera.add_child(arm)
 
     var ray = RayCast3D.new()
     ray.name = "RayCast3D"
-    ray.target_position = Vector3(0, 0, -6)
+    ray.target_position = Vector3(0, 0, -5)
     ray.enabled = true
     camera.add_child(ray)
 
