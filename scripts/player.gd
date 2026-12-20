@@ -121,14 +121,16 @@ func _physics_process(delta: float) -> void:
     move_and_slide()
 
 func _select_hotbar_slot(slot: int) -> void:
-    if slot == 0:
-        selected_block = "dirt"
-    elif slot == 1:
-        selected_block = "stone"
+    var blocks := ["dirt", "stone", "sand", "wood", "planks", "glass", "coal_ore", "leaves", "grass"]
+    if slot >= 0 and slot < blocks.size():
+        selected_block = blocks[slot]
     selected_block_changed.emit(selected_block)
 
-func _select_block(_direction: int) -> void:
-    selected_block = "stone" if selected_block == "dirt" else "dirt"
+func _select_block(direction: int) -> void:
+    var blocks := ["dirt", "stone", "sand", "wood", "planks", "glass", "coal_ore", "leaves", "grass"]
+    var index := blocks.find(selected_block)
+    index = posmod(index + direction, blocks.size())
+    selected_block = blocks[index]
     selected_block_changed.emit(selected_block)
 
 func break_target() -> void:
