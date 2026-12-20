@@ -4,6 +4,10 @@ extends CanvasLayer
 var inventory_panel: PanelContainer
 var inventory_label: Label
 var hotbar_buttons: Array[Button] = []
+var hub_panel: PanelContainer
+var settings_panel: PanelContainer
+var chat_panel: PanelContainer
+var chat_history: Label
 const BLOCKS := ["dirt", "stone", "sand", "wood", "planks", "glass", "coal_ore", "leaves", "grass"]
 const NAMES := ["Terra", "Pedra", "Areia", "Tronco", "Tábuas", "Vidro", "Minério de carvão", "Folhas", "Grama"]
 
@@ -23,6 +27,7 @@ func _ready() -> void:
     add_child(crosshair)
     _create_hotbar()
     _create_inventory()
+    _create_hub_buttons()
     if OS.has_feature("mobile") or OS.get_name() == "Android" or OS.get_name() == "iOS":
         _create_mobile_controls()
 
@@ -181,3 +186,163 @@ func _make_button(caption: String, offset: Vector2, button_size: Vector2, preset
     button.add_theme_stylebox_override("pressed", pressed)
     add_child(button)
     return button
+
+
+func _create_hub_buttons() -> void:
+    # Atalhos no topo, inspirados no HUD do Bedrock: configurações, menu e chat.
+    var gear := _make_hub_button("⚙", Vector2(-58, 14))
+    gear.pressed.connect(_toggle_settings)
+    var home := _make_hub_button("⌂", Vector2(-112, 14))
+    home.pressed.connect(_toggle_hub_menu)
+    var chat := _make_hub_button("CHAT", Vector2(-190, 14), Vector2(70, 42))
+    chat.pressed.connect(_toggle_chat)
+    _create_hub_menu()
+    _create_settings_panel()
+    _create_chat_panel()
+
+func _make_hub_button(caption: String, offset: Vector2, button_size: Vector2 = Vector2(46, 42)) -> Button:
+    var button := Button.new()
+    button.text = caption
+    button.custom_minimum_size = button_size
+    button.size = button_size
+    button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+    button.position = offset
+    button.focus_mode = Control.FOCUS_NONE
+    button.add_theme_font_size_override("font_size", 17)
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color(0.04, 0.10, 0.16, 0.82)
+    style.border_color = Color(0.70, 0.84, 0.95, 0.95)
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(8)
+    button.add_theme_stylebox_override("normal", style)
+    var pressed := style.duplicate()
+    pressed.bg_color = Color(0.14, 0.34, 0.48, 0.96)
+    button.add_theme_stylebox_override("pressed", pressed)
+    add_child(button)
+    return button
+
+func _create_hub_menu() -> void:
+    hub_panel = PanelContainer.new()
+    hub_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    hub_panel.position = Vector2(-170, -125)
+    hub_panel.size = Vector2(340, 250)
+    hub_panel.visible = false
+    add_child(hub_panel)
+    var content := VBoxContainer.new()
+    content.add_theme_constant_override("separation", 12)
+    hub_panel.add_child(content)
+    var title := Label.new()
+    title.text = "MINE LAUNCHER"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 24)
+    content.add_child(title)
+    var resume := Button.new()
+    resume.text = "Continuar jogando"
+    resume.custom_minimum_size = Vector2(0, 48)
+    resume.pressed.connect(_toggle_hub_menu)
+    content.add_child(resume)
+    var settings := Button.new()
+    settings.text = "Configurações"
+    settings.custom_minimum_size = Vector2(0, 48)
+    settings.pressed.connect(_toggle_settings)
+    content.add_child(settings)
+    var note := Label.new()
+    note.text = "Menu de pausa"
+    note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    content.add_child(note)
+
+func _toggle_hub_menu() -> void:
+    hub_panel.visible = not hub_panel.visible
+    if hub_panel.visible:
+        settings_panel.visible = false
+        chat_panel.visible = false
+        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    elif not OS.has_feature("mobile"):
+        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _create_settings_panel() -> void:
+    settings_panel = PanelContainer.new()
+    settings_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    settings_panel.position = Vector2(-180, -125)
+    settings_panel.size = Vector2(360, 250)
+    settings_panel.visible = false
+    add_child(settings_panel)
+    var content := VBoxContainer.new()
+    content.add_theme_constant_override("separation", 10)
+    settings_panel.add_child(content)
+    var title := Label.new()
+    title.text = "Configurações"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 22)
+    content.add_child(title)
+    var sensitivity_label := Label.new()
+    sensitivity_label.text = "Sensibilidade do mouse: %.1f" % (player.mouse_sensitivity * 1000.0)
+    content.add_child(sensitivity_label)
+    var sensitivity := HSlider.new()
+    sensitivity.min_value = 1.0
+    sensitivity.max_value = 8.0
+    sensitivity.step = 0.5
+    sensitivity.value = player.mouse_sensitivity * 1000.0
+    sensitivity.value_changed.connect(func(value: float):
+        player.mouse_sensitivity = value / 1000.0
+        sensitivity_label.text = "Sensibilidade do mouse: %.1f" % value
+    )
+    content.add_child(sensitivity)
+    var close := Button.new()
+    close.text = "Voltar"
+    close.custom_minimum_size = Vector2(0, 44)
+    close.pressed.connect(func():
+        settings_panel.visible = false
+        if not OS.has_feature("mobile"):
+            Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+    )
+    content.add_child(close)
+
+func _toggle_settings() -> void:
+    settings_panel.visible = not settings_panel.visible
+    if settings_panel.visible:
+        hub_panel.visible = false
+        chat_panel.visible = false
+        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    elif not OS.has_feature("mobile"):
+        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _create_chat_panel() -> void:
+    chat_panel = PanelContainer.new()
+    chat_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+    chat_panel.position = Vector2(16, 58)
+    chat_panel.size = Vector2(310, 190)
+    chat_panel.visible = false
+    add_child(chat_panel)
+    var content := VBoxContainer.new()
+    chat_panel.add_child(content)
+    var title := Label.new()
+    title.text = "Chat do mundo"
+    content.add_child(title)
+    chat_history = Label.new()
+    chat_history.text = "Chat local ativado."
+    chat_history.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    chat_history.custom_minimum_size = Vector2(280, 90)
+    content.add_child(chat_history)
+    var entry := LineEdit.new()
+    entry.placeholder_text = "Digite uma mensagem..."
+    entry.text_submitted.connect(_send_chat_message.bind(entry))
+    content.add_child(entry)
+    var close := Button.new()
+    close.text = "Fechar chat"
+    close.pressed.connect(func(): chat_panel.visible = false)
+    content.add_child(close)
+
+func _send_chat_message(message: String, entry: LineEdit) -> void:
+    var clean_message := message.strip_edges()
+    if clean_message.is_empty():
+        return
+    chat_history.text += "\nVocê: " + clean_message
+    entry.clear()
+
+func _toggle_chat() -> void:
+    chat_panel.visible = not chat_panel.visible
+    if chat_panel.visible:
+        hub_panel.visible = false
+        settings_panel.visible = false
+        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
