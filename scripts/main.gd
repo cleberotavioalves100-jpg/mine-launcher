@@ -14,7 +14,6 @@ func _ready() -> void:
     player.name = "Player"
     player.position = Vector3(12, 9, 12)
     player.set_script(PlayerScript)
-    add_child(player)
 
     var collision = CollisionShape3D.new()
     var capsule = CapsuleShape3D.new()
@@ -52,6 +51,9 @@ func _ready() -> void:
     ray.target_position = Vector3(0, 0, -5)
     ray.enabled = true
     camera.add_child(ray)
+
+    # Adiciona o jogador só depois de criar os filhos usados por @onready.
+    add_child(player)
 
     var hud = CanvasLayer.new()
     hud.name = "HUD"
