@@ -1,0 +1,80 @@
+extends Node3D
+
+const BLOCK_SIZE := 2.0
+const WORLD_SIZE := 18
+var materials: Dictionary = {}
+
+func _ready() -> void:
+    _create_materials()
+    _create_lighting()
+    _generate_terrain()
+
+func _create_materials() -> void:
+    var colors = {
+        "grass": Color(0.25, 0.62, 0.20),
+        "dirt": Color(0.38, 0.23, 0.12),
+        "stone": Color(0.48, 0.49, 0.51),
+        "wood": Color(0.42, 0.25, 0.10),
+        "leaves": Color(0.12, 0.43, 0.16)
+    }
+    for kind in colors:
+        var material = StandardMaterial3D.new()
+        material.albedo_color = colors[kind]
+        material.roughness = 1.0
+        materials[kind] = material
+
+func _create_lighting() -> void:
+    var sun = DirectionalLight3D.new()
+    sun.rotation_degrees = Vector3(-55, -35, 0)
+    sun.light_energy = 1.1
+    add_child(sun)
+
+    var world_env = WorldEnvironment.new()
+    var environment = Environment.new()
+    environment.background_mode = Environment.BG_SKY
+    environment.sky = Sky.new()
+    environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    environment.ambient_light_color = Color(0.72, 0.78, 0.88)
+    environment.ambient_light_energy = 0.6
+    world_env.environment = environment
+    add_child(world_env)
+
+func _generate_terrain() -> void:
+    for x in range(WORLD_SIZE):
+        for z in range(WORLD_SIZE):
+            var height = clampi(1 + roundi(1.4 * sin(x * 0.42) * cos(z * 0.36)), 1, 3)
+            for y in range(height):
+                var kind = "grass" if y == height - 1 else ("dirt" if y >= height - 3 else "stone")
+                add_block(Vector3i(x, y, z), kind)
+    _make_tree(Vector3i(5, 3, 5))
+    _make_tree(Vector3i(13, 2, 11))
+
+func add_block(grid_position: Vector3i, kind: String = "dirt") -> void:
+    var body = StaticBody3D.new()
+    body.name = "Block_%d_%d_%d" % [grid_position.x, grid_position.y, grid_position.z]
+    body.position = Vector3(grid_position) * BLOCK_SIZE
+    body.add_to_group("blocks")
+    body.set_meta("block_type", kind)
+
+    var mesh_instance = MeshInstance3D.new()
+    var mesh = BoxMesh.new()
+    mesh.size = Vector3.ONE * BLOCK_SIZE
+    mesh_instance.mesh = mesh
+    mesh_instance.material_override = materials.get(kind, materials["dirt"])
+    body.add_child(mesh_instance)
+
+    var collision = CollisionShape3D.new()
+    var shape = BoxShape3D.new()
+    shape.size = Vector3.ONE * BLOCK_SIZE
+    collision.shape = shape
+    body.add_child(collision)
+    add_child(body)
+
+func _make_tree(origin: Vector3i) -> void:
+    for y in range(3):
+        add_block(origin + Vector3i(0, y, 0), "wood")
+    for x in range(-2, 3):
+        for z in range(-2, 3):
+            for y in range(2, 4):
+                if abs(x) + abs(z) < 4:
+                    add_block(origin + Vector3i(x, y, z), "leaves")
