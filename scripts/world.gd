@@ -3,11 +3,31 @@ extends Node3D
 const BLOCK_SIZE := 1.0
 const WORLD_SIZE := 24
 var materials: Dictionary = {}
+var sun: DirectionalLight3D
+var world_environment: WorldEnvironment
+var day_time := 0.30
+const DAY_LENGTH_SECONDS := 600.0
 
 func _ready() -> void:
     _create_materials()
     _create_lighting()
     _generate_terrain()
+    _update_day_night()
+
+func _process(delta: float) -> void:
+    day_time = fposmod(day_time + delta / DAY_LENGTH_SECONDS, 1.0)
+    _update_day_night()
+
+func _update_day_night() -> void:
+    var daylight := maxf(0.0, sin((day_time - 0.25) * TAU))
+    if is_instance_valid(sun):
+        sun.rotation_degrees = Vector3(-day_time * 360.0, -35.0, 0.0)
+        sun.light_energy = lerpf(0.08, 1.15, daylight)
+    if is_instance_valid(world_environment) and world_environment.environment != null:
+        var night_color := Color(0.025, 0.045, 0.12)
+        var day_color := Color(0.48, 0.72, 0.95)
+        world_environment.environment.background_color = night_color.lerp(day_color, daylight)
+        world_environment.environment.ambient_light_energy = lerpf(0.18, 0.65, daylight)
 
 func _create_materials() -> void:
     var colors := {
@@ -43,22 +63,22 @@ func _create_materials() -> void:
         materials[kind] = material
 
 func _create_lighting() -> void:
-    var sun := DirectionalLight3D.new()
+    sun = DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-55, -35, 0)
     sun.light_energy = 1.0
     sun.shadow_enabled = true
     sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
     add_child(sun)
 
-    var world_env := WorldEnvironment.new()
+    world_environment = WorldEnvironment.new()
     var environment := Environment.new()
     environment.background_mode = Environment.BG_COLOR
     environment.background_color = Color(0.48, 0.72, 0.95)
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     environment.ambient_light_color = Color(0.72, 0.78, 0.88)
     environment.ambient_light_energy = 0.6
-    world_env.environment = environment
-    add_child(world_env)
+    world_environment.environment = environment
+    add_child(world_environment)
 
 func _generate_terrain() -> void:
     for x in range(WORLD_SIZE):
