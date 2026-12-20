@@ -33,8 +33,14 @@ func _ready() -> void:
 
 func _create_hotbar() -> void:
     var bar := HBoxContainer.new()
-    bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-    bar.position = Vector2(-225, -72)
+    bar.anchor_left = 0.5
+    bar.anchor_right = 0.5
+    bar.anchor_top = 1.0
+    bar.anchor_bottom = 1.0
+    bar.offset_left = -228
+    bar.offset_right = 228
+    bar.offset_top = -62
+    bar.offset_bottom = -14
     bar.add_theme_constant_override("separation", 3)
     add_child(bar)
     for i in range(9):
@@ -228,8 +234,14 @@ func _make_hub_button(caption: String, offset: Vector2, button_size: Vector2 = V
     button.text = caption
     button.custom_minimum_size = button_size
     button.size = button_size
-    button.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-    button.position = offset
+    button.anchor_left = 0.5
+    button.anchor_right = 0.5
+    button.anchor_top = 0.0
+    button.anchor_bottom = 0.0
+    button.offset_left = offset.x
+    button.offset_right = offset.x + button_size.x
+    button.offset_top = offset.y
+    button.offset_bottom = offset.y + button_size.y
     button.focus_mode = Control.FOCUS_NONE
     button.add_theme_font_size_override("font_size", 17)
     var style := StyleBoxFlat.new()
