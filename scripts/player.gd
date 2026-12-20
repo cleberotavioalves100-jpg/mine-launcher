@@ -91,10 +91,12 @@ func _input(event: InputEvent) -> void:
             JOY_BUTTON_DPAD_RIGHT:
                 _select_block(1)
 
-func _unhandled_input(event: InputEvent) -> void:
-    # Arrastar em uma área livre gira a câmera; joystick e botões não desviam a visão.
+func _input(event: InputEvent) -> void:
     if event is InputEventScreenDrag and not inventory_open:
-        _look(event.relative * 1.25)
+        var screen_width := get_viewport().get_visible_rect().size.x
+        # Área central-direita livre para olhar, sem interferir nos botões da tela.
+        if event.position.x > screen_width * 0.30 and event.position.x < screen_width - 210.0 and event.position.y > 54.0:
+            _look(event.relative * 1.25)
 
 func _look(delta: Vector2) -> void:
     rotate_y(-delta.x * mouse_sensitivity)
