@@ -159,7 +159,7 @@ func place_target() -> void:
     if not (target is Node and target.is_in_group("blocks")):
         return
     var normal := ray.get_collision_normal()
-    var point := target.global_position + normal * BLOCK_SIZE
+    var point: Vector3 = target.global_position + normal * BLOCK_SIZE
     var grid := Vector3i(roundi(point.x), roundi(point.y), roundi(point.z))
     var block_center := Vector3(grid)
     var player_center := global_position + Vector3(0, 0.2, 0)
