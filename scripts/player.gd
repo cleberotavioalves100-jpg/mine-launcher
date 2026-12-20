@@ -43,6 +43,8 @@ func _input(event: InputEvent) -> void:
                 _select_hotbar_slot(event.keycode - KEY_1)
         if event.keycode == KEY_SHIFT:
             is_sneaking = event.pressed
+    if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_B:
+        is_sneaking = event.pressed
 
     if event is InputEventMouseButton and event.pressed:
         if inventory_open:
@@ -69,10 +71,19 @@ func _input(event: InputEvent) -> void:
         _look(event.relative * 1.25)
 
     if event is InputEventJoypadButton and event.pressed:
-        if event.button_index == JOY_BUTTON_X:
-            break_target()
-        elif event.button_index == JOY_BUTTON_Y:
-            place_target()
+        match event.button_index:
+            JOY_BUTTON_X, JOY_BUTTON_RIGHT_SHOULDER:
+                break_target()
+            JOY_BUTTON_Y, JOY_BUTTON_LEFT_SHOULDER:
+                place_target()
+            JOY_BUTTON_A:
+                jump_mobile()
+            JOY_BUTTON_B:
+                is_sneaking = true
+            JOY_BUTTON_DPAD_LEFT:
+                _select_block(-1)
+            JOY_BUTTON_DPAD_RIGHT:
+                _select_block(1)
 
 func _look(delta: Vector2) -> void:
     rotate_y(-delta.x * mouse_sensitivity)
