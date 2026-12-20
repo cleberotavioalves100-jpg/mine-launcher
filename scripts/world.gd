@@ -46,7 +46,8 @@ func _create_lighting() -> void:
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-55, -35, 0)
     sun.light_energy = 1.0
-    sun.shadow_enabled = false
+    sun.shadow_enabled = true
+    sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
     add_child(sun)
 
     var world_env := WorldEnvironment.new()
@@ -95,7 +96,7 @@ func add_block(grid_position: Vector3i, kind: String = "dirt") -> void:
     var mesh := BoxMesh.new()
     mesh.size = Vector3.ONE * BLOCK_SIZE
     mesh_instance.mesh = mesh
-    mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
     mesh_instance.material_override = materials.get(kind, materials["dirt"])
     if kind == "glass":
         mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
