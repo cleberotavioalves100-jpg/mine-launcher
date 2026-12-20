@@ -4,27 +4,25 @@ extends CanvasLayer
 var inventory_panel: PanelContainer
 var inventory_label: Label
 var hotbar_buttons: Array[Button] = []
+const BLOCKS := ["dirt", "stone", "sand", "wood", "planks", "glass", "coal_ore", "leaves", "grass"]
+const NAMES := ["Terra", "Pedra", "Areia", "Tronco", "Tábuas", "Vidro", "Minério de carvão", "Folhas", "Grama"]
 
 func _ready() -> void:
     player.inventory_toggle_requested.connect(toggle_inventory)
     player.selected_block_changed.connect(_update_selected)
-
     var info := Label.new()
     info.position = Vector2(16, 12)
     info.add_theme_font_size_override("font_size", 16)
     info.text = "MINE LAUNCHER | WASD mover | ESPAÇO pular | SHIFT agachar | E inventário\nMouse: olhar | Clique esquerdo: quebrar | Direito: colocar | ESC: liberar mouse"
     add_child(info)
-
     var crosshair := Label.new()
     crosshair.text = "+"
     crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
     crosshair.position = Vector2(-7, -16)
     crosshair.add_theme_font_size_override("font_size", 28)
     add_child(crosshair)
-
     _create_hotbar()
     _create_inventory()
-
     if OS.has_feature("mobile"):
         _create_mobile_controls()
 
@@ -32,22 +30,15 @@ func _create_hotbar() -> void:
     var bar := HBoxContainer.new()
     bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
     bar.position = Vector2(-225, -72)
-    bar.add_theme_constant_override("separation", 4)
+    bar.add_theme_constant_override("separation", 3)
     add_child(bar)
-
     for i in range(9):
         var slot := Button.new()
         slot.custom_minimum_size = Vector2(48, 48)
-        slot.text = str(i + 1)
+        slot.text = str(i + 1) + "\n" + NAMES[i]
+        slot.add_theme_font_size_override("font_size", 10)
         slot.focus_mode = Control.FOCUS_NONE
-        if i == 0:
-            slot.text = "1\nTerra"
-            slot.pressed.connect(func(): _choose_block("dirt"))
-        elif i == 1:
-            slot.text = "2\nPedra"
-            slot.pressed.connect(func(): _choose_block("stone"))
-        else:
-            slot.text = str(i + 1)
+        slot.pressed.connect(_choose_block.bind(BLOCKS[i]))
         bar.add_child(slot)
         hotbar_buttons.append(slot)
     _update_selected(player.selected_block)
@@ -55,50 +46,33 @@ func _create_hotbar() -> void:
 func _create_inventory() -> void:
     inventory_panel = PanelContainer.new()
     inventory_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-    inventory_panel.position = Vector2(-230, -190)
-    inventory_panel.size = Vector2(460, 380)
+    inventory_panel.position = Vector2(-230, -205)
+    inventory_panel.size = Vector2(460, 410)
     inventory_panel.visible = false
     add_child(inventory_panel)
-
     var content := VBoxContainer.new()
     content.add_theme_constant_override("separation", 10)
     inventory_panel.add_child(content)
-
     inventory_label = Label.new()
     inventory_label.text = "Inventário"
     inventory_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     inventory_label.add_theme_font_size_override("font_size", 24)
     content.add_child(inventory_label)
-
     var hint := Label.new()
-    hint.text = "Blocos disponíveis"
+    hint.text = "Selecione um bloco para colocar na barra rápida"
     content.add_child(hint)
-
     var slots := GridContainer.new()
     slots.columns = 3
     slots.add_theme_constant_override("h_separation", 8)
     slots.add_theme_constant_override("v_separation", 8)
     content.add_child(slots)
-
-    var dirt := Button.new()
-    dirt.text = "Terra"
-    dirt.custom_minimum_size = Vector2(120, 62)
-    dirt.pressed.connect(func(): _choose_block("dirt"))
-    slots.add_child(dirt)
-
-    var stone := Button.new()
-    stone.text = "Pedra"
-    stone.custom_minimum_size = Vector2(120, 62)
-    stone.pressed.connect(func(): _choose_block("stone"))
-    slots.add_child(stone)
-
-    for i in range(7):
-        var empty_slot := Button.new()
-        empty_slot.text = ""
-        empty_slot.custom_minimum_size = Vector2(120, 62)
-        empty_slot.disabled = true
-        slots.add_child(empty_slot)
-
+    for i in range(BLOCKS.size()):
+        var item := Button.new()
+        item.text = NAMES[i]
+        item.custom_minimum_size = Vector2(120, 62)
+        item.focus_mode = Control.FOCUS_NONE
+        item.pressed.connect(_choose_block.bind(BLOCKS[i]))
+        slots.add_child(item)
     var close_button := Button.new()
     close_button.text = "Voltar ao jogo (E)"
     close_button.custom_minimum_size = Vector2(0, 44)
@@ -110,12 +84,11 @@ func _choose_block(kind: String) -> void:
     _update_selected(kind)
 
 func _update_selected(kind: String) -> void:
-    if not is_instance_valid(inventory_label):
-        return
-    inventory_label.text = "Inventário — selecionado: " + ("Terra" if kind == "dirt" else "Pedra")
-    if hotbar_buttons.size() >= 2:
-        hotbar_buttons[0].text = "[Terra]" if kind == "dirt" else "Terra"
-        hotbar_buttons[1].text = "[Pedra]" if kind == "stone" else "Pedra"
+    var index := BLOCKS.find(kind)
+    if is_instance_valid(inventory_label):
+        inventory_label.text = "Inventário — selecionado: " + NAMES[maxi(index, 0)]
+    for i in range(hotbar_buttons.size()):
+        hotbar_buttons[i].modulate = Color(1.0, 0.85, 0.45) if BLOCKS[i] == kind else Color.WHITE
 
 func toggle_inventory() -> void:
     inventory_panel.visible = not inventory_panel.visible
