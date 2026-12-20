@@ -210,12 +210,15 @@ func _make_button(caption: String, offset: Vector2, button_size: Vector2, preset
 
 func _create_hub_buttons() -> void:
     # Atalhos no topo, inspirados no HUD do Bedrock: configurações, menu e chat.
-    var gear := _make_hub_button("⚙", Vector2(-58, 14))
-    gear.pressed.connect(_toggle_settings)
-    var home := _make_hub_button("⌂", Vector2(-112, 14))
-    home.pressed.connect(_toggle_hub_menu)
-    var chat := _make_hub_button("CHAT", Vector2(-190, 14), Vector2(70, 42))
+    var chat := _make_hub_button("☰", Vector2(-82, 12), Vector2(48, 46))
+    chat.tooltip_text = "Chat"
     chat.pressed.connect(_toggle_chat)
+    var home := _make_hub_button("⌂", Vector2(-24, 12), Vector2(48, 46))
+    home.tooltip_text = "Menu"
+    home.pressed.connect(_toggle_hub_menu)
+    var gear := _make_hub_button("⚙", Vector2(34, 12), Vector2(48, 46))
+    gear.tooltip_text = "Configurações"
+    gear.pressed.connect(_toggle_settings)
     _create_hub_menu()
     _create_settings_panel()
     _create_chat_panel()
@@ -225,7 +228,7 @@ func _make_hub_button(caption: String, offset: Vector2, button_size: Vector2 = V
     button.text = caption
     button.custom_minimum_size = button_size
     button.size = button_size
-    button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+    button.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
     button.position = offset
     button.focus_mode = Control.FOCUS_NONE
     button.add_theme_font_size_override("font_size", 17)
@@ -308,6 +311,19 @@ func _create_settings_panel() -> void:
         sensitivity_label.text = "Sensibilidade do mouse: %.1f" % value
     )
     content.add_child(sensitivity)
+    var distance_label := Label.new()
+    distance_label.text = "Distância de visão: %d blocos" % int(player.camera.far)
+    content.add_child(distance_label)
+    var distance := HSlider.new()
+    distance.min_value = 24
+    distance.max_value = 128
+    distance.step = 8
+    distance.value = clampf(player.camera.far, 24.0, 128.0)
+    distance.value_changed.connect(func(value: float):
+        player.camera.far = value
+        distance_label.text = "Distância de visão: %d blocos" % int(value)
+    )
+    content.add_child(distance)
     var close := Button.new()
     close.text = "Voltar"
     close.custom_minimum_size = Vector2(0, 44)
