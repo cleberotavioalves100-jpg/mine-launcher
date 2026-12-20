@@ -15,12 +15,31 @@ func _create_materials() -> void:
         "dirt": Color(0.38, 0.23, 0.12),
         "stone": Color(0.48, 0.49, 0.51),
         "wood": Color(0.42, 0.25, 0.10),
-        "leaves": Color(0.12, 0.43, 0.16)
+        "leaves": Color(0.12, 0.43, 0.16),
+        "sand": Color(0.85, 0.76, 0.48),
+        "planks": Color(0.68, 0.46, 0.25),
+        "glass": Color(0.65, 0.88, 0.95),
+        "coal_ore": Color(0.42, 0.42, 0.42)
+    }
+    var texture_paths := {
+        "grass": "res://assets/textures/grass.svg",
+        "dirt": "res://assets/textures/dirt.svg",
+        "stone": "res://assets/textures/stone.svg",
+        "wood": "res://assets/textures/wood.svg",
+        "leaves": "res://assets/textures/leaves.svg",
+        "sand": "res://assets/textures/sand.svg",
+        "planks": "res://assets/textures/planks.svg",
+        "glass": "res://assets/textures/glass.svg",
+        "coal_ore": "res://assets/textures/coal_ore.svg"
     }
     for kind in colors:
         var material := StandardMaterial3D.new()
         material.albedo_color = colors[kind]
+        material.albedo_texture = load(texture_paths[kind])
         material.roughness = 1.0
+        if kind == "glass":
+            material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+            material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
         materials[kind] = material
 
 func _create_lighting() -> void:
@@ -49,6 +68,18 @@ func _generate_terrain() -> void:
                 add_block(Vector3i(x, y, z), kind)
     _make_tree(Vector3i(7, 5, 7))
     _make_tree(Vector3i(17, 4, 16))
+    # Faixa de areia e pequenas manchas de minério para ampliar a variedade.
+    for x in range(2, 7):
+        for z in range(18, 23):
+            var node := get_node_or_null(NodePath("Block_%d_%d_%d" % [x, 0, z]))
+            if node != null:
+                node.queue_free()
+            add_block(Vector3i(x, 0, z), "sand")
+    for p in [Vector3i(10, 1, 10), Vector3i(11, 1, 10), Vector3i(10, 1, 11)]:
+        var old := get_node_or_null(NodePath("Block_%d_%d_%d" % [p.x, p.y, p.z]))
+        if old != null:
+            old.queue_free()
+        add_block(p, "coal_ore")
 
 func add_block(grid_position: Vector3i, kind: String = "dirt") -> void:
     if get_node_or_null(NodePath("Block_%d_%d_%d" % [grid_position.x, grid_position.y, grid_position.z])) != null:
@@ -65,6 +96,8 @@ func add_block(grid_position: Vector3i, kind: String = "dirt") -> void:
     mesh_instance.mesh = mesh
     mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     mesh_instance.material_override = materials.get(kind, materials["dirt"])
+    if kind == "glass":
+        mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     body.add_child(mesh_instance)
 
     var collision := CollisionShape3D.new()
