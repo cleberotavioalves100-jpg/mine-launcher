@@ -26,7 +26,7 @@ func _ready() -> void:
     ray.enabled = true
     ray.collision_mask = 1
     ray.add_exception(self)
-    Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     set_process_input(true)
     set_physics_process(true)
 
@@ -103,18 +103,7 @@ func _physics_process(delta: float) -> void:
     elif Input.is_key_pressed(KEY_SPACE) or Input.is_action_just_pressed("jump"):
         velocity.y = JUMP_FORCE
 
-    var x := 0.0
-    var z := 0.0
-    if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-        x -= 1.0
-    if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-        x += 1.0
-    if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
-        z -= 1.0
-    if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-        z += 1.0
-
-    var movement := Vector2(x, z)
+    var movement := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
     if movement.length() < 0.1:
         movement = Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
     movement += mobile_move
