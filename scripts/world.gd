@@ -1,7 +1,7 @@
 extends Node3D
 
 const BLOCK_SIZE := 1.0
-const WORLD_SIZE := 36
+const WORLD_SIZE := 24
 var materials: Dictionary = {}
 
 func _ready() -> void:
@@ -26,7 +26,8 @@ func _create_materials() -> void:
 func _create_lighting() -> void:
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-55, -35, 0)
-    sun.light_energy = 1.1
+    sun.light_energy = 1.0
+    sun.shadow_enabled = false
     add_child(sun)
 
     var world_env := WorldEnvironment.new()
@@ -47,7 +48,7 @@ func _generate_terrain() -> void:
                 var kind := "grass" if y == height - 1 else ("dirt" if y >= height - 3 else "stone")
                 add_block(Vector3i(x, y, z), kind)
     _make_tree(Vector3i(7, 5, 7))
-    _make_tree(Vector3i(25, 4, 22))
+    _make_tree(Vector3i(17, 4, 16))
 
 func add_block(grid_position: Vector3i, kind: String = "dirt") -> void:
     if get_node_or_null(NodePath("Block_%d_%d_%d" % [grid_position.x, grid_position.y, grid_position.z])) != null:
@@ -62,6 +63,7 @@ func add_block(grid_position: Vector3i, kind: String = "dirt") -> void:
     var mesh := BoxMesh.new()
     mesh.size = Vector3.ONE * BLOCK_SIZE
     mesh_instance.mesh = mesh
+    mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     mesh_instance.material_override = materials.get(kind, materials["dirt"])
     body.add_child(mesh_instance)
 
