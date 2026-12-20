@@ -67,6 +67,9 @@ func _input(event: InputEvent) -> void:
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not inventory_open:
         _look(event.relative)
 
+    if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and not inventory_open:
+        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
     if event is InputEventScreenDrag and not inventory_open:
         _look(event.relative * 1.25)
 
@@ -95,8 +98,8 @@ func _physics_process(delta: float) -> void:
     var crouch_now := is_sneaking or Input.is_key_pressed(KEY_SHIFT)
     var target_height := CROUCH_HEIGHT if crouch_now else STAND_HEIGHT
     capsule.height = move_toward(capsule.height, target_height, delta * 6.0)
-    body_shape.position.y = (capsule.height - STAND_HEIGHT) * 0.5
-    head.position.y = 0.72 if not crouch_now else 0.48
+    body_shape.position.y = capsule.height * 0.5
+    head.position.y = 1.62 if not crouch_now else 1.32
 
     if not is_on_floor():
         velocity.y -= GRAVITY * delta
