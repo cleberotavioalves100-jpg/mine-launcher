@@ -10,11 +10,12 @@ const BLOCK_SIZE := 1.0
 const STAND_HEIGHT := 1.8
 const CROUCH_HEIGHT := 1.5
 
-var mouse_sensitivity := 0.006
+var mouse_sensitivity := 0.0035
 var selected_block := "dirt"
 var mobile_move := Vector2.ZERO
 var is_sneaking := false
 var inventory_open := false
+var pitch := 0.0
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -22,44 +23,50 @@ var inventory_open := false
 @onready var body_shape: CollisionShape3D = $CollisionShape3D
 
 func _ready() -> void:
+    ray.enabled = true
     ray.collision_mask = 1
     ray.add_exception(self)
-    if not OS.has_feature("mobile"):
-        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+    Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    set_process_input(true)
+    set_physics_process(true)
 
 func _input(event: InputEvent) -> void:
-    if event is InputEventKey and event.pressed and not event.echo:
-        if event.keycode == KEY_ESCAPE:
-            Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
-            get_viewport().set_input_as_handled()
-        elif event.keycode == KEY_E:
-            inventory_toggle_requested.emit()
-            get_viewport().set_input_as_handled()
-        elif event.keycode == KEY_SHIFT:
-            is_sneaking = true
-        elif event.keycode >= KEY_1 and event.keycode <= KEY_9:
-            _select_hotbar_slot(event.keycode - KEY_1)
-
-    if event is InputEventKey and not event.pressed and event.keycode == KEY_SHIFT:
-        is_sneaking = false
+    if event is InputEventKey:
+        if event.pressed and not event.echo:
+            if event.keycode == KEY_ESCAPE:
+                Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+                get_viewport().set_input_as_handled()
+            elif event.keycode == KEY_E:
+                inventory_toggle_requested.emit()
+                get_viewport().set_input_as_handled()
+            elif event.keycode >= KEY_1 and event.keycode <= KEY_9:
+                _select_hotbar_slot(event.keycode - KEY_1)
+        if event.keycode == KEY_SHIFT:
+            is_sneaking = event.pressed
 
     if event is InputEventMouseButton and event.pressed:
+        if inventory_open:
+            return
         if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
             Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-        if not inventory_open:
-            if event.button_index == MOUSE_BUTTON_LEFT:
+            return
+        match event.button_index:
+            MOUSE_BUTTON_LEFT:
                 break_target()
                 get_viewport().set_input_as_handled()
-            elif event.button_index == MOUSE_BUTTON_RIGHT:
+            MOUSE_BUTTON_RIGHT:
                 place_target()
                 get_viewport().set_input_as_handled()
-            elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
+            MOUSE_BUTTON_WHEEL_UP:
                 _select_block(1)
-            elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+            MOUSE_BUTTON_WHEEL_DOWN:
                 _select_block(-1)
 
-    if event is InputEventScreenDrag:
+    if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not inventory_open:
         _look(event.relative)
+
+    if event is InputEventScreenDrag and not inventory_open:
+        _look(event.relative * 1.25)
 
     if event is InputEventJoypadButton and event.pressed:
         if event.button_index == JOY_BUTTON_X:
@@ -67,33 +74,43 @@ func _input(event: InputEvent) -> void:
         elif event.button_index == JOY_BUTTON_Y:
             place_target()
 
-    if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not inventory_open:
-        _look(event.relative)
-
 func _look(delta: Vector2) -> void:
     rotate_y(-delta.x * mouse_sensitivity)
-    head.rotation.x = clampf(head.rotation.x - delta.y * mouse_sensitivity, deg_to_rad(-89), deg_to_rad(89))
+    pitch = clampf(pitch - delta.y * mouse_sensitivity, deg_to_rad(-89), deg_to_rad(89))
+    head.rotation.x = pitch
 
 func _physics_process(delta: float) -> void:
     var capsule := body_shape.shape as CapsuleShape3D
-    var target_height := CROUCH_HEIGHT if is_sneaking else STAND_HEIGHT
-    capsule.height = move_toward(capsule.height, target_height, delta * 5.0)
+    var crouch_now := is_sneaking or Input.is_key_pressed(KEY_SHIFT)
+    var target_height := CROUCH_HEIGHT if crouch_now else STAND_HEIGHT
+    capsule.height = move_toward(capsule.height, target_height, delta * 6.0)
     body_shape.position.y = (capsule.height - STAND_HEIGHT) * 0.5
-    head.position.y = 0.72 if not is_sneaking else 0.55
+    head.position.y = 0.72 if not crouch_now else 0.48
 
     if not is_on_floor():
         velocity.y -= GRAVITY * delta
-    elif Input.is_action_just_pressed("jump"):
+    elif Input.is_key_pressed(KEY_SPACE) or Input.is_action_just_pressed("jump"):
         velocity.y = JUMP_FORCE
 
-    var keys := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-    var pad := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
-    var movement := keys if keys.length() > 0.1 else pad
+    var x := 0.0
+    var z := 0.0
+    if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+        x -= 1.0
+    if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+        x += 1.0
+    if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+        z -= 1.0
+    if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+        z += 1.0
+
+    var movement := Vector2(x, z)
+    if movement.length() < 0.1:
+        movement = Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
     movement += mobile_move
     movement = movement.limit_length(1.0)
 
     var direction := (transform.basis * Vector3(movement.x, 0, movement.y)).normalized()
-    var current_speed := SPEED * (0.45 if is_sneaking else 1.0)
+    var current_speed := SPEED * (0.45 if crouch_now else 1.0)
     velocity.x = direction.x * current_speed
     velocity.z = direction.z * current_speed
 
@@ -110,7 +127,7 @@ func _select_hotbar_slot(slot: int) -> void:
         selected_block = "stone"
     selected_block_changed.emit(selected_block)
 
-func _select_block(direction: int) -> void:
+func _select_block(_direction: int) -> void:
     selected_block = "stone" if selected_block == "dirt" else "dirt"
     selected_block_changed.emit(selected_block)
 
@@ -131,12 +148,11 @@ func place_target() -> void:
     var normal := ray.get_collision_normal()
     var point := target.global_position + normal * BLOCK_SIZE
     var grid := Vector3i(roundi(point.x), roundi(point.y), roundi(point.z))
-    var world := get_parent().get_node("World")
     var block_center := Vector3(grid)
     var player_center := global_position + Vector3(0, 0.2, 0)
     if absf(block_center.x - player_center.x) < 0.8 and absf(block_center.z - player_center.z) < 0.8 and absf(block_center.y - player_center.y) < 1.2:
         return
-    world.add_block(grid, selected_block)
+    get_parent().get_node("World").add_block(grid, selected_block)
 
 func jump_mobile() -> void:
     if is_on_floor():
