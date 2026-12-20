@@ -1,13 +1,14 @@
 extends CharacterBody3D
 
 signal inventory_toggle_requested
+signal selected_block_changed(kind: String)
 
-const SPEED := 6.0
+const SPEED := 5.0
 const JUMP_FORCE := 7.0
 const GRAVITY := 20.0
-const BLOCK_SIZE := 2.0
+const BLOCK_SIZE := 1.0
 
-var mouse_sensitivity := 0.0035
+var mouse_sensitivity := 0.004
 var selected_block := "dirt"
 var mobile_move := Vector2.ZERO
 var is_sneaking := false
@@ -47,9 +48,6 @@ func _input(event: InputEvent) -> void:
     if event is InputEventScreenDrag:
         _look(event.relative * 0.65)
 
-    if event is InputEventJoypadMotion:
-        return
-
     if event is InputEventJoypadButton and event.pressed:
         if event.button_index == JOY_BUTTON_X:
             break_target()
@@ -60,9 +58,8 @@ func _input(event: InputEvent) -> void:
         _look(event.relative)
 
 func _look(delta: Vector2) -> void:
-    rotate_y(-delta.x * mouse_sensitivity)
-    head.rotate_x(-delta.y * mouse_sensitivity)
-    head.rotation.x = clampf(head.rotation.x, -1.52, 1.52)
+    rotation.y -= delta.x * mouse_sensitivity
+    head.rotation.x = clampf(head.rotation.x - delta.y * mouse_sensitivity, -1.54, 1.54)
 
 func _physics_process(delta: float) -> void:
     if not is_on_floor():
@@ -89,6 +86,7 @@ func _physics_process(delta: float) -> void:
 
 func _select_block(direction: int) -> void:
     selected_block = "stone" if selected_block == "dirt" else "dirt"
+    selected_block_changed.emit(selected_block)
 
 func break_target() -> void:
     ray.force_raycast_update()
@@ -104,7 +102,8 @@ func place_target() -> void:
         if target is Node and target.is_in_group("blocks"):
             var point: Vector3 = target.global_position + ray.get_collision_normal() * BLOCK_SIZE
             var grid := Vector3i(roundi(point.x / BLOCK_SIZE), roundi(point.y / BLOCK_SIZE), roundi(point.z / BLOCK_SIZE))
-            get_parent().get_node("World").add_block(grid, selected_block)
+            var world := get_parent().get_node("World")
+            world.add_block(grid, selected_block)
 
 func jump_mobile() -> void:
     if is_on_floor():
