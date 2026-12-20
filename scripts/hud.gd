@@ -40,9 +40,13 @@ func _create_hotbar() -> void:
     for i in range(9):
         var slot := Button.new()
         slot.custom_minimum_size = Vector2(48, 48)
-        slot.text = str(i + 1) + "\n" + NAMES[i]
-        slot.add_theme_font_size_override("font_size", 10)
+        slot.text = ""
+        slot.icon = load("res://assets/textures/%s.svg" % BLOCKS[i])
+        slot.expand_icon = true
+        slot.icon_max_width = 30
+        slot.tooltip_text = NAMES[i]
         slot.focus_mode = Control.FOCUS_NONE
+        _style_inventory_slot(slot)
         slot.pressed.connect(_choose_block.bind(BLOCKS[i]))
         bar.add_child(slot)
         hotbar_buttons.append(slot)
@@ -63,19 +67,21 @@ func _create_inventory() -> void:
     inventory_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     inventory_label.add_theme_font_size_override("font_size", 24)
     content.add_child(inventory_label)
-    var hint := Label.new()
-    hint.text = "Selecione um bloco para colocar na barra rápida"
-    content.add_child(hint)
     var slots := GridContainer.new()
-    slots.columns = 3
-    slots.add_theme_constant_override("h_separation", 8)
-    slots.add_theme_constant_override("v_separation", 8)
+    slots.columns = 9
+    slots.add_theme_constant_override("h_separation", 5)
+    slots.add_theme_constant_override("v_separation", 5)
     content.add_child(slots)
     for i in range(BLOCKS.size()):
         var item := Button.new()
-        item.text = NAMES[i]
-        item.custom_minimum_size = Vector2(120, 62)
+        item.text = ""
+        item.custom_minimum_size = Vector2(42, 42)
+        item.icon = load("res://assets/textures/%s.svg" % BLOCKS[i])
+        item.expand_icon = true
+        item.icon_max_width = 28
+        item.tooltip_text = NAMES[i]
         item.focus_mode = Control.FOCUS_NONE
+        _style_inventory_slot(item)
         item.pressed.connect(_choose_block.bind(BLOCKS[i]))
         slots.add_child(item)
     var close_button := Button.new()
@@ -84,6 +90,20 @@ func _create_inventory() -> void:
     close_button.pressed.connect(toggle_inventory)
     content.add_child(close_button)
 
+func _style_inventory_slot(button: Button) -> void:
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color(0.12, 0.12, 0.12, 0.88)
+    normal.border_color = Color(0.34, 0.34, 0.34, 1.0)
+    normal.set_border_width_all(2)
+    normal.set_corner_radius_all(3)
+    button.add_theme_stylebox_override("normal", normal)
+    var hover := normal.duplicate()
+    hover.bg_color = Color(0.24, 0.24, 0.24, 0.96)
+    button.add_theme_stylebox_override("hover", hover)
+    var pressed := normal.duplicate()
+    pressed.bg_color = Color(0.38, 0.34, 0.20, 1.0)
+    button.add_theme_stylebox_override("pressed", pressed)
+
 func _choose_block(kind: String) -> void:
     player.selected_block = kind
     _update_selected(kind)
@@ -91,7 +111,7 @@ func _choose_block(kind: String) -> void:
 func _update_selected(kind: String) -> void:
     var index := BLOCKS.find(kind)
     if is_instance_valid(inventory_label):
-        inventory_label.text = "Inventário — selecionado: " + NAMES[maxi(index, 0)]
+        inventory_label.text = "Inventário"
     for i in range(hotbar_buttons.size()):
         hotbar_buttons[i].modulate = Color(1.0, 0.85, 0.45) if BLOCKS[i] == kind else Color.WHITE
 
