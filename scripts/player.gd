@@ -26,6 +26,12 @@ func _ready() -> void:
     ray.enabled = true
     ray.collision_mask = 1
     ray.add_exception(self)
+    motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
+    up_direction = Vector3.UP
+    floor_snap_length = 0.35
+    floor_max_angle = deg_to_rad(50.0)
+    safe_margin = 0.02
+    velocity = Vector3.ZERO
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     set_process_input(true)
     set_physics_process(true)
@@ -70,9 +76,6 @@ func _input(event: InputEvent) -> void:
     if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and not inventory_open:
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-    if event is InputEventScreenDrag and not inventory_open:
-        _look(event.relative * 1.25)
-
     if event is InputEventJoypadButton and event.pressed:
         match event.button_index:
             JOY_BUTTON_X, JOY_BUTTON_RIGHT_SHOULDER:
@@ -87,6 +90,11 @@ func _input(event: InputEvent) -> void:
                 _select_block(-1)
             JOY_BUTTON_DPAD_RIGHT:
                 _select_block(1)
+
+func _unhandled_input(event: InputEvent) -> void:
+    # Arrastar em uma área livre gira a câmera; joystick e botões não desviam a visão.
+    if event is InputEventScreenDrag and not inventory_open:
+        _look(event.relative * 1.25)
 
 func _look(delta: Vector2) -> void:
     rotate_y(-delta.x * mouse_sensitivity)
@@ -103,14 +111,17 @@ func _physics_process(delta: float) -> void:
 
     if not is_on_floor():
         velocity.y -= GRAVITY * delta
-    elif Input.is_key_pressed(KEY_SPACE) or Input.is_action_just_pressed("jump"):
-        velocity.y = JUMP_FORCE
+    else:
+        if velocity.y < 0.0:
+            velocity.y = -0.5
+        if Input.is_key_pressed(KEY_SPACE) or Input.is_action_just_pressed("jump"):
+            velocity.y = JUMP_FORCE
 
     var movement := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-    if movement.length() < 0.1:
-        movement = Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
-    movement += mobile_move
-    movement = movement.limit_length(1.0)
+    var pad_move := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
+    if pad_move.length() > 0.15 and movement.length() < 0.1:
+        movement = pad_move
+    movement = (movement + mobile_move).limit_length(1.0)
 
     var direction := (transform.basis * Vector3(movement.x, 0, movement.y)).normalized()
     var current_speed := SPEED * (0.45 if crouch_now else 1.0)
